@@ -44,7 +44,7 @@ def test_connexion_reussie_enregistree(client, db):
     assert evenement.type == "CONNEXION"
     assert evenement.resultat == "SUCCES"
     assert evenement.identifiant == "000101"
-    assert evenement.ip == "testclient"  # adresse fournie par le client de test
+    assert evenement.ip == "10.0.0.1"  # IP fixe définie dans conftest.py via X-Forwarded-For
     assert evenement.date is not None
 
 
@@ -104,7 +104,7 @@ def test_import_reussi_enregistre_avec_le_bilan(client, db):
     cree = importer(client, entetes).json()
     imports = [e for e in evenements(db) if e.type == "IMPORT"]
     assert len(imports) == 1
-    assert (imports[0].resultat, imports[0].identifiant, imports[0].ip) == ("SUCCES", "admin", "testclient")
+    assert (imports[0].resultat, imports[0].identifiant, imports[0].ip) == ("SUCCES", "admin", "10.0.0.1")
     assert imports[0].details == (
         f"import n°{cree['id']} : 2 lue(s), 1 importée(s), 0 déjà présente(s), 1 rejetée(s)"
     )
