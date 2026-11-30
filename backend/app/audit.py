@@ -32,9 +32,20 @@ PAR_PAGE = 50
 
 
 def adresse_ip(request: Request) -> str | None:
-    """Adresse de l'appelant (derrière un proxy, uvicorn la lit dans X-Forwarded-For si configuré)."""
+    """Adresse de l'appelant.
+    
+    Derrière Nginx, la vraie IP est dans X-Forwarded-For (première adresse).
+    Sinon, on prend request.client.host.
+    """
+    # On regarde d'abord X-Forwarded-For (cas production avec Nginx)
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        # X-Forwarded-For peut contenir plusieurs IPs séparées par des virgules
+        # La première est celle du client réel
+        return forwarded_for.split(",")[0].strip()
+    
+    # Sinon, on prend l'IP directe
     return request.client.host if request.client else None
-
 
 def enregistrer(
     session: Session,

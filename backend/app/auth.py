@@ -14,12 +14,14 @@ from app.securite import DUREE_JETON, HACHE_FACTICE, creer_jeton, verifier_mot_d
 from app.tentatives import (
     DUREE_BLOCAGE,
     MAX_TENTATIVES,
+    MAX_TENTATIVES_IP,
     compter_tentative,
+    compter_tentative_ip,
     effacer,
+    effacer_ip,
     minutes_restantes,
     secondes_restantes,
 )
-
 router = APIRouter(prefix="/auth", tags=["authentification"])
 
 DUREE_JETON_SECONDES = int(DUREE_JETON.total_seconds())
@@ -61,12 +63,14 @@ def _erreur_blocage(detail: str, secondes: int) -> HTTPException:
         "Vérifie l'identifiant et le mot de passe, puis renvoie un jeton JWT valable 15 minutes. "
         "Le jeton est aussi posé dans un cookie HttpOnly. Après 5 échecs consécutifs sur un même "
         "identifiant (existant ou non), les connexions sont bloquées 15 minutes : réponse 403 avec "
-        "l'en-tête `Retry-After`. Un succès remet le compteur à zéro."
+        "l'en-tête `Retry-After`. Après 20 échecs depuis la même adresse IP, réponse 429. "
+        "Un succès remet les compteurs à zéro."
     ),
     responses={
         400: {"model": ErreurReponse, "description": "Champ absent, vide ou trop long."},
         401: {"model": ErreurReponse, "description": "Identifiant ou mot de passe incorrect."},
         403: {"model": ErreurReponse, "description": "Trop d'échecs : connexions bloquées 15 minutes."},
+        429: {"model": ErreurReponse, "description": "Trop de tentatives depuis cette adresse IP."},
     },
 )
 def connexion(
@@ -76,10 +80,26 @@ def connexion(
     session: Session = Depends(get_session),
 ):
     ip = adresse_ip(request)
-    # 1. On compte la tentative AVANT toute vérification (atomique, voir tentatives.py).
+    
+    # 1. On vérifie d'abord si l'IP est bloquée (avant toute autre vérification)
+    etat_ip = compter_tentative_ip(session, ip)
+    
+    if not etat_ip.verification_autorisee:
+        minutes = minutes_restantes(etat_ip.bloque_jusqua)
+        enregistrer(
+            session, CONNEXION, demande.identifiant, BLOQUE, ip,
+            f"IP bloquée : tentative n°{etat_ip.echecs} pendant le blocage (encore {minutes} minute(s))",
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=f"Trop de tentatives depuis cette adresse. Réessayez dans {minutes} minute(s).",
+            headers={"Retry-After": str(secondes_restantes(etat_ip.bloque_jusqua))},
+        )
+    
+    # 2. On compte la tentative par identifiant
     etat = compter_tentative(session, demande.identifiant)
 
-    # 2. Série déjà bloquée : refus immédiat, sans vérifier le mot de passe.
+    # 3. Série déjà bloquée : refus immédiat
     if not etat.verification_autorisee:
         minutes = minutes_restantes(etat.bloque_jusqua)
         enregistrer(
@@ -94,14 +114,10 @@ def connexion(
     utilisateur = session.scalar(
         select(Utilisateur).where(Utilisateur.identifiant == demande.identifiant)
     )
-    # 3. Identifiant inconnu : on vérifie quand même contre un haché factice, pour dépenser le
-    #    même temps de calcul qu'un vrai compte (sinon le chronomètre révèle les comptes).
     hache = utilisateur.mot_de_passe_hache if utilisateur is not None else HACHE_FACTICE
     mot_de_passe_valide = verifier_mot_de_passe(demande.mot_de_passe, hache)
 
     if utilisateur is None or not mot_de_passe_valide:
-        # Même réponse pour identifiant inconnu et mot de passe faux.
-        # Le journal (réservé à l'administrateur) garde la vraie cause, mais jamais le mot de passe.
         cause = "identifiant inconnu" if utilisateur is None else "mot de passe incorrect"
         if etat.derniere_autorisee:
             minutes = int(DUREE_BLOCAGE.total_seconds() // 60)
@@ -119,10 +135,11 @@ def connexion(
         )
         raise HTTPException(status_code=401, detail=MESSAGE_IDENTIFIANTS_INCORRECTS)
 
+    # Succès : on efface les deux compteurs
     effacer(session, demande.identifiant)
+    effacer_ip(session, ip)
     enregistrer(session, CONNEXION, utilisateur.identifiant, SUCCES, ip)
     jeton = creer_jeton(utilisateur)
-    # httpOnly : illisible en JavaScript. secure : variable COOKIE_SECURE (true en HTTPS).
     response.set_cookie(
         "jeton", jeton, max_age=DUREE_JETON_SECONDES, httponly=True, samesite="lax",
         secure=COOKIE_SECURE, path="/",
@@ -134,7 +151,6 @@ def connexion(
         code_marchand=utilisateur.code_marchand,
         expire_dans_secondes=DUREE_JETON_SECONDES,
     )
-
 
 @router.post(
     "/deconnexion",

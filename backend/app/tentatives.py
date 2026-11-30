@@ -14,8 +14,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import and_, case, delete, not_, or_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
-
-from app.models import TentativeConnexion
+from app.models import TentativeConnexion, TentativeIP
 
 MAX_TENTATIVES = 5
 DUREE_BLOCAGE = timedelta(minutes=15)
@@ -104,6 +103,89 @@ def effacer(session: Session, identifiant: str) -> None:
     session.execute(
         delete(TentativeConnexion.__table__).where(
             TentativeConnexion.__table__.c.identifiant == identifiant
+        )
+    )
+    session.commit()
+
+# ============================================================================
+# Exercice 2 : Blocage par adresse IP
+# ============================================================================
+
+MAX_TENTATIVES_IP = 20
+DUREE_BLOCAGE_IP = timedelta(minutes=15)
+FENETRE_OUBLI_IP = timedelta(hours=24)
+
+
+@dataclass(frozen=True)
+class EtatTentativesIP:
+    echecs: int
+    bloque_jusqua: datetime | None
+
+    @property
+    def verification_autorisee(self) -> bool:
+        return self.echecs <= MAX_TENTATIVES_IP
+
+    @property
+    def derniere_autorisee(self) -> bool:
+        return self.echecs == MAX_TENTATIVES_IP
+
+
+def compter_tentative_ip(
+    session: Session, adresse_ip: str, maintenant: datetime | None = None
+) -> EtatTentativesIP:
+    """Compte une tentative échouée pour cette adresse IP.
+    
+    Retourne l'état après incrémentation.
+    Si l'IP est déjà bloquée, on continue de compter sans prolonger le blocage.
+    """
+    maintenant = maintenant or datetime.now(timezone.utc)
+    t = TentativeIP.__table__
+
+    # Trois situations : bloqué, blocage fini, ou compteur périmé
+    actif = and_(t.c.bloque_jusqua.is_not(None), t.c.bloque_jusqua > maintenant)
+    expire = and_(t.c.bloque_jusqua.is_not(None), t.c.bloque_jusqua <= maintenant)
+    perime = and_(t.c.derniere_tentative < maintenant - FENETRE_OUBLI_IP, not_(actif))
+
+    # Nouveau numéro de tentative
+    nouveau = case((or_(expire, perime), 1), else_=t.c.echecs + 1)
+    bloque = case(
+        (actif, t.c.bloque_jusqua),
+        (nouveau >= MAX_TENTATIVES_IP, maintenant + DUREE_BLOCAGE_IP),
+        else_=None,
+    )
+
+    requete = (
+        pg_insert(t)
+        .values(
+            adresse_ip=adresse_ip,
+            echecs=1,
+            bloque_jusqua=maintenant + DUREE_BLOCAGE_IP if 1 >= MAX_TENTATIVES_IP else None,
+            derniere_tentative=maintenant,
+        )
+        .on_conflict_do_update(
+            index_elements=[t.c.adresse_ip],
+            set_={"echecs": nouveau, "bloque_jusqua": bloque, "derniere_tentative": maintenant},
+        )
+        .returning(t.c.echecs, t.c.bloque_jusqua)
+    )
+    ligne = session.execute(requete).one()
+
+    # Purge des vieilles lignes
+    session.execute(
+        delete(t).where(
+            t.c.derniere_tentative < maintenant - FENETRE_OUBLI_IP,
+            or_(t.c.bloque_jusqua.is_(None), t.c.bloque_jusqua < maintenant),
+        )
+    )
+    session.commit()
+    return EtatTentativesIP(echecs=ligne.echecs, bloque_jusqua=ligne.bloque_jusqua)
+
+
+def effacer_ip(session: Session, adresse_ip: str) -> None:
+    """Connexion réussie : on efface le compteur IP."""
+    session.execute(
+        delete(TentativeIP.__table__).where(
+            TentativeIP.__table__.c.adresse_ip == adresse_ip
         )
     )
     session.commit()

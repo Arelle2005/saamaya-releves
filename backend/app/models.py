@@ -104,3 +104,19 @@ class JournalAudit(Base):
     ip: Mapped[str | None] = mapped_column(String(45))  # 45 caractères = taille d'une adresse IPv6
     resultat: Mapped[str] = mapped_column(String(10))  # SUCCES, ECHEC ou BLOQUE
     details: Mapped[str | None] = mapped_column(String(200))
+
+class TentativeIP(Base):
+    """Échecs de connexion par adresse IP.
+    
+    Blocage après 20 échecs en 15 minutes.
+    Une ligne par adresse IP essayée.
+    """
+
+    __tablename__ = "tentatives_ip"
+    __table_args__ = (Index("ix_tentatives_ip_derniere", "derniere_tentative"),)
+
+    adresse_ip: Mapped[str] = mapped_column(String(45), primary_key=True)
+    echecs: Mapped[int] = mapped_column(Integer)
+    bloque_jusqua: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    derniere_tentative: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
