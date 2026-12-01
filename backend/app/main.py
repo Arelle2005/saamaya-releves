@@ -5,6 +5,7 @@ from app.auth import router as router_auth
 from app.erreurs import installer_gestionnaires
 from app.imports import router as router_imports
 from app.releves import router as router_releves
+from app.ntah import router as router_ntah
 
 DESCRIPTION = """
 Saamaya encaisse des paiements pour le compte de marchands. Cette API permet :
@@ -45,6 +46,7 @@ app.include_router(router_auth)
 app.include_router(router_imports)
 app.include_router(router_releves)
 app.include_router(router_audit)
+app.include_router(router_ntah)
 
 
 @app.get(

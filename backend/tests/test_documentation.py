@@ -35,6 +35,7 @@ def test_toutes_les_routes_attendues_sont_documentees(operations):
         "GET /ntah/transferts/{reference}",
         "GET /ntah/portefeuilles/moi",
         "GET /ntah/portefeuilles/moi/mouvements",
+        "GET /ntah/rapprochement",
     }
 
 

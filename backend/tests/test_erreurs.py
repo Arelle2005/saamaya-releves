@@ -6,7 +6,7 @@ PERIODE = {"du": "2026-11-01", "au": "2026-11-30"}
 
 
 def alpha(client):
-    return entetes(jeton(client, "000101", "alpha-test"))
+    return entetes(jeton(client, "00010108", "alpha-test"))
 
 
 # --- Validation : 400 en français (et non 422 en anglais) --------------------------------
@@ -45,7 +45,7 @@ def test_page_non_numerique_refusee(client, db):
 
 
 def test_connexion_champ_manquant(client):
-    reponse = client.post("/auth/connexion", json={"identifiant": "000101"})
+    reponse = client.post("/auth/connexion", json={"identifiant": "00010108"})
     assert reponse.status_code == 400
     assert reponse.json()["detail"] == "Le champ « mot_de_passe » est obligatoire."
 
@@ -88,7 +88,7 @@ def test_les_messages_francais_existants_sont_conserves(client, db):
 
     client.cookies.clear()
     refus = client.get(
-        "/releve", params={**PERIODE, "code_marchand": "000102"}, headers=alpha(client)
+        "/releve", params={**PERIODE, "code_marchand": "00010207"}, headers=alpha(client)
     )
     assert refus.status_code == 403
     assert "autre marchand" in refus.json()["detail"]

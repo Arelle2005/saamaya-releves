@@ -32,7 +32,7 @@ class ConnexionDemande(BaseModel):
     # Longueurs bornées : 50 = taille de la colonne en base ; 200 évite les envois géants
     identifiant: str = Field(
         min_length=1, max_length=50, description="Identifiant : « admin » ou code marchand.",
-        examples=["000101"],
+        examples=["00010108"],
     )
     mot_de_passe: str = Field(min_length=1, max_length=200, description="Mot de passe du compte.")
 

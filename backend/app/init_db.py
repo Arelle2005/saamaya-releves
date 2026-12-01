@@ -12,8 +12,8 @@ from app.database import SessionLocal
 from app.models import Marchand, Utilisateur
 
 MARCHANDS = [
-    ("000101", "Boutique Alpha"),
-    ("000102", "Pharmacie Gamma"),
+    ("00010108", "Boutique Alpha"),
+    ("00010207", "Pharmacie Gamma"),
 ]
 
 
@@ -24,8 +24,8 @@ def hacher(mot_de_passe: str) -> str:
 def initialiser() -> None:
     comptes = [
         ("admin", "ADMIN", None, variable_obligatoire("ADMIN_PASSWORD")),
-        ("000101", "MARCHAND", "000101", variable_obligatoire("MARCHAND_000101_PASSWORD")),
-        ("000102", "MARCHAND", "000102", variable_obligatoire("MARCHAND_000102_PASSWORD")),
+        ("00010108", "MARCHAND", "00010108", variable_obligatoire("MARCHAND_00010108_PASSWORD")),
+        ("00010207", "MARCHAND", "00010207", variable_obligatoire("MARCHAND_00010207_PASSWORD")),
     ]
 
     with SessionLocal() as session:

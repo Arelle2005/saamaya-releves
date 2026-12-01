@@ -41,10 +41,10 @@ def ajouter(db, reference, code, telephone, montant, statut, jour=22, heure=10):
 
 
 def seed(db):
-    ajouter(db, "GIM-A1", "000101", "699000001", 10_000, "CONFIRME")
-    ajouter(db, "GIM-A2", "000101", "699000002", 250_000, "CONFIRME")
-    ajouter(db, "GIM-A3", "000101", "699000003", 500, "EN_ATTENTE")
-    ajouter(db, "GIM-B1", "000102", "699000004", 300_000, "CONFIRME")
+    ajouter(db, "GIM-A1", "00010108", "699000001", 10_000, "CONFIRME")
+    ajouter(db, "GIM-A2", "00010108", "699000002", 250_000, "CONFIRME")
+    ajouter(db, "GIM-A3", "00010108", "699000003", 500, "EN_ATTENTE")
+    ajouter(db, "GIM-B1", "00010207", "699000004", 300_000, "CONFIRME")
 
 
 def test_masquage_utilitaire():
@@ -54,8 +54,8 @@ def test_masquage_utilitaire():
 
 def test_isolation_marchands(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
-    gamma = jeton(client, "000102", "gamma-test")
+    alpha = jeton(client, "00010108", "alpha-test")
+    gamma = jeton(client, "00010207", "gamma-test")
 
     corps = client.get("/paiements", params=PERIODE, headers=entetes(alpha)).json()
     assert corps["total"] == 3
@@ -68,8 +68,8 @@ def test_isolation_marchands(client, db):
 
 def test_code_marchand_en_parametre_refuse(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
-    params = {**PERIODE, "code_marchand": "000102"}
+    alpha = jeton(client, "00010108", "alpha-test")
+    params = {**PERIODE, "code_marchand": "00010207"}
     for chemin in ("/paiements", "/releve", "/releve/export"):
         reponse = client.get(chemin, params=params, headers=entetes(alpha))
         assert reponse.status_code == 403
@@ -78,7 +78,7 @@ def test_code_marchand_en_parametre_refuse(client, db):
 
 def test_telephone_jamais_en_clair(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get("/paiements", params=PERIODE, headers=entetes(alpha))
     assert "699000001" not in reponse.text
     assert "6XX XX X0 01" in reponse.text
@@ -89,7 +89,7 @@ def test_telephone_jamais_en_clair(client, db):
 
 def test_totaux_confirmes_uniquement(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     corps = client.get("/releve", params=PERIODE, headers=entetes(alpha)).json()
     assert corps == {
         "du": "2026-11-01", "au": "2026-11-30",
@@ -106,7 +106,7 @@ def test_totaux_confirmes_uniquement(client, db):
 
 def test_periode_trop_longue(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get(
         "/paiements", params={"du": "2026-01-01", "au": "2026-06-01"}, headers=entetes(alpha)
     )
@@ -116,7 +116,7 @@ def test_periode_trop_longue(client, db):
 
 def test_du_apres_au(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get(
         "/releve", params={"du": "2026-11-30", "au": "2026-11-01"}, headers=entetes(alpha)
     )
@@ -127,7 +127,7 @@ def test_du_apres_au(client, db):
 def test_periode_90_jours_acceptee(client, db):
     # « du » et « au » sont inclus : du 1er janvier au 31 mars 2026 = exactement 90 jours
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get(
         "/paiements", params={"du": "2026-01-01", "au": "2026-03-31"}, headers=entetes(alpha)
     )
@@ -137,7 +137,7 @@ def test_periode_90_jours_acceptee(client, db):
 def test_periode_91_jours_refusee(client, db):
     # Un jour de plus (1er avril) : 91 jours inclus, donc refusée sur les trois routes
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     for route in ("/paiements", "/releve", "/releve/export"):
         reponse = client.get(
             route, params={"du": "2026-01-01", "au": "2026-04-01"}, headers=entetes(alpha)
@@ -148,7 +148,7 @@ def test_periode_91_jours_refusee(client, db):
 
 def test_periode_d_un_seul_jour_acceptee(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get(
         "/releve", params={"du": "2026-11-22", "au": "2026-11-22"}, headers=entetes(alpha)
     )
@@ -158,17 +158,17 @@ def test_periode_d_un_seul_jour_acceptee(client, db):
 
 def test_bornes_journee_incluses(client, db):
     seed(db)
-    ajouter(db, "GIM-MIN", "000101", "699000005", 1_000, "CONFIRME", heure=0)
+    ajouter(db, "GIM-MIN", "00010108", "699000005", 1_000, "CONFIRME", heure=0)
     db.add(
         Paiement(
             reference="GIM-MAX",
             date_heure=datetime(2026, 11, 22, 23, 59, 59, tzinfo=DOUALA),
-            code_marchand="000101", telephone_payeur="699000006",
+            code_marchand="00010108", telephone_payeur="699000006",
             montant=1_000, frais_reseau=10, commission=50, net=940, statut="CONFIRME",
         )
     )
     db.commit()
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     corps = client.get(
         "/paiements", params={"du": "2026-11-22", "au": "2026-11-22"}, headers=entetes(alpha)
     ).json()
@@ -179,8 +179,8 @@ def test_bornes_journee_incluses(client, db):
 def test_pagination(client, db):
     seed(db)
     for i in range(25):
-        ajouter(db, "GIM-PAG%d" % i, "000101", "699000007", 1_000, "CONFIRME", heure=11)
-    alpha = jeton(client, "000101", "alpha-test")
+        ajouter(db, "GIM-PAG%d" % i, "00010108", "699000007", 1_000, "CONFIRME", heure=11)
+    alpha = jeton(client, "00010108", "alpha-test")
     page1 = client.get("/paiements", params={**PERIODE, "page": 1}, headers=entetes(alpha)).json()
     assert page1["total"] == 28
     assert page1["pages"] == 2
@@ -193,7 +193,7 @@ def test_pagination(client, db):
 
 def test_filtre_statut(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     corps = client.get(
         "/paiements", params={**PERIODE, "statut": "EN_ATTENTE"}, headers=entetes(alpha)
     ).json()
@@ -206,11 +206,11 @@ def test_filtre_statut(client, db):
 
 def test_export_csv(client, db):
     seed(db)
-    alpha = jeton(client, "000101", "alpha-test")
+    alpha = jeton(client, "00010108", "alpha-test")
     reponse = client.get("/releve/export", params=PERIODE, headers=entetes(alpha))
     assert reponse.status_code == 200
     assert "attachment" in reponse.headers["content-disposition"]
-    assert "releve_000101" in reponse.headers["content-disposition"]
+    assert "releve_00010108" in reponse.headers["content-disposition"]
 
     lignes = list(csv.reader(io.StringIO(reponse.text.lstrip("\ufeff"))))
     assert lignes[0] == [

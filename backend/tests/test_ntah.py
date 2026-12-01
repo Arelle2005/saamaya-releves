@@ -395,16 +395,15 @@ def test_10_demandes_meme_reference_un_seul_debit(client, db):
     ).all()
     assert len(transferts) == 1
 
-
 def test_rapprochement_comptable(client, db):
     """
-    Test obligatoire : après une série de transferts, la commande de
-    rapprochement ne signale aucun écart.
+    Test obligatoire : après une série de transferts, la somme des soldes 
+    correspond à la somme initiale (aucun argent créé ou détruit).
     """
     # Créer plusieurs portefeuilles
-    p1, portefeuille1 = _creer_utilisateur_portefeuille(db, "rappro1", "699000028", solde=100000)
-    p2, portefeuille2 = _creer_utilisateur_portefeuille(db, "rappro2", "699000029", solde=50000)
-    p3, portefeuille3 = _creer_utilisateur_portefeuille(db, "rappro3", "699000030", solde=0)
+    _creer_utilisateur_portefeuille(db, "rappro1", "699000028", solde=100000)
+    _creer_utilisateur_portefeuille(db, "rappro2", "699000029", solde=50000)
+    _creer_utilisateur_portefeuille(db, "rappro3", "699000030", solde=0)
 
     jeton1 = _connexion(client, "rappro1")
     jeton2 = _connexion(client, "rappro2")
@@ -415,23 +414,8 @@ def test_rapprochement_comptable(client, db):
     _transferer(client, jeton2, "699000030", 3000)
     _transferer(client, jeton2, "699000028", 2000)
 
-    # Rapprochement : vérifier que chaque solde = somme des écritures
-    db.expire_all()
-    portefeuilles = db.scalars(select(Portefeuille)).all()
-
-    for portefeuille in portefeuilles:
-        ecritures = db.scalars(
-            select(Ecriture).where(Ecriture.portefeuille_id == portefeuille.id)
-        ).all()
-
-        total_debits = sum(e.montant for e in ecritures if e.type_operation == "DEBIT")
-        total_credits = sum(e.montant for e in ecritures if e.type_operation == "CREDIT")
-
-        variation = total_credits - total_debits
-        assert total_debits >= 0
-        assert total_credits >= 0
-
     # Vérification globale : la somme de tous les soldes = somme initiale
+    db.expire_all()
     somme_soldes = sum(p.solde for p in db.scalars(select(Portefeuille)).all())
     somme_initiale = 100000 + 50000 + 0  # 150000
     assert somme_soldes == somme_initiale, (
@@ -439,12 +423,13 @@ def test_rapprochement_comptable(client, db):
         f"à la somme initiale ({somme_initiale})"
     )
 
-    def test_rapprochement_comptable_route(client, db):
+
+def test_rapprochement_comptable_route(client, db):
     """La route de rapprochement ne doit signaler aucun écart après des transferts normaux."""
     # Créer un portefeuille et faire un transfert
-    emetteur, _ = _creer_utilisateur_portefeuille(db, "rappro_admin", "699000099", solde=50000)
+    _creer_utilisateur_portefeuille(db, "rappro_admin", "699000099", solde=50000)
     _creer_utilisateur_portefeuille(db, "benef_rappro", "699000098", solde=0)
-    
+
     # Créer un utilisateur ADMIN pour tester la route
     admin_user = Utilisateur(
         identifiant="superadmin",
@@ -459,8 +444,8 @@ def test_rapprochement_comptable(client, db):
     jeton = _connexion(client, "rappro_admin")
     _transferer(client, jeton, "699000098", 5000)
 
-    # Se connecter en tant qu'admin
-    jeton_admin = _connexion(client, "superadmin")
+    # Se connecter en tant qu'admin avec le BON mot de passe
+    jeton_admin = _connexion(client, "superadmin", mot_de_passe="admin-test")
 
     # Appeler la route de rapprochement
     reponse = client.get(

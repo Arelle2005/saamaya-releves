@@ -2,8 +2,8 @@
 
 Usage : python -m app.reset_mots_de_passe
 
-Les mots de passe viennent de backend/.env (ADMIN_PASSWORD, MARCHAND_000101_PASSWORD,
-MARCHAND_000102_PASSWORD), jamais du code. Utile quand le .env a changé après la
+Les mots de passe viennent de backend/.env (ADMIN_PASSWORD, MARCHAND_00010108_PASSWORD,
+MARCHAND_00010207_PASSWORD), jamais du code. Utile quand le .env a changé après la
 première initialisation : python -m app.init_db ne modifie pas les comptes existants.
 """
 
@@ -18,8 +18,8 @@ from app.models import TentativeConnexion, Utilisateur
 def reinitialiser() -> None:
     comptes = {
         "admin": variable_obligatoire("ADMIN_PASSWORD"),
-        "000101": variable_obligatoire("MARCHAND_000101_PASSWORD"),
-        "000102": variable_obligatoire("MARCHAND_000102_PASSWORD"),
+        "00010108": variable_obligatoire("MARCHAND_00010108_PASSWORD"),
+        "00010207": variable_obligatoire("MARCHAND_00010207_PASSWORD"),
     }
     with SessionLocal() as session:
         for identifiant, mot_de_passe in comptes.items():

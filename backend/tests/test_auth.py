@@ -28,9 +28,9 @@ def test_connexion_admin_ok(client):
 
 
 def test_connexion_marchand_ok(client):
-    reponse = connexion(client, "000101", "alpha-test")
+    reponse = connexion(client, "00010108", "alpha-test")
     assert reponse.status_code == 200
-    assert reponse.json()["code_marchand"] == "000101"
+    assert reponse.json()["code_marchand"] == "00010108"
 
 
 def test_mauvais_mot_de_passe(client):

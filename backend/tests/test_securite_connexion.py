@@ -69,7 +69,7 @@ def test_blocage_d_un_identifiant_n_affecte_pas_les_autres(client):
     for _ in range(5):
         connexion(client, "admin", "faux")
     assert connexion(client, "admin").status_code == 403
-    assert connexion(client, "000101", "alpha-test").status_code == 200
+    assert connexion(client, "00010108", "alpha-test").status_code == 200
 
 
 def test_reponse_de_blocage_indique_le_delai_d_attente(client):
