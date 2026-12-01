@@ -30,6 +30,11 @@ def test_toutes_les_routes_attendues_sont_documentees(operations):
         "GET /paiements",
         "GET /releve",
         "GET /releve/export",
+        # Nouvelles routes de l'exercice 4 :
+        "POST /ntah/transferts",
+        "GET /ntah/transferts/{reference}",
+        "GET /ntah/portefeuilles/moi",
+        "GET /ntah/portefeuilles/moi/mouvements",
     }
 
 

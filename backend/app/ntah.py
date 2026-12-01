@@ -72,7 +72,17 @@ def _verifier_code_secret(session: Session, portefeuille: Portefeuille, code: st
     session.commit()
 
 
-@router.post("/transferts", response_model=TransfertReponse, summary="Effectuer un transfert")
+@router.post(
+    "/transferts",
+    response_model=TransfertReponse,
+    summary="Effectuer un transfert",
+    description="Transfère un montant d'un portefeuille à un autre. L'émetteur est extrait du jeton.",
+    responses={
+        400: {"model": ErreurReponse, "description": "Montant invalide, bénéficiaire inconnu, solde insuffisant."},
+        401: {"model": ErreurReponse, "description": "Non authentifié."},
+        403: {"model": ErreurReponse, "description": "Code secret incorrect ou portefeuille bloqué."},
+    },
+)
 def effectuer_transfert(
     demande: TransfertDemande,
     request: Request,
@@ -120,7 +130,6 @@ def effectuer_transfert(
 
         # MISE À JOUR ATOMIQUE (Débit) : La base de données verrouille la ligne, 
         # vérifie que le solde est suffisant, et débite en une seule opération indivisible.
-        # C'est la méthode infaillible pour éviter les conditions de course.
         stmt_debit = (
             update(Portefeuille)
             .where(Portefeuille.id == emetteur.id, Portefeuille.solde >= demande.montant)
@@ -131,7 +140,7 @@ def effectuer_transfert(
         if result_debit.rowcount == 0:
             raise HTTPException(status_code=400, detail="Solde insuffisant.")
 
-        # MISE À JOUR (Crédit) : Pas de risque de solde négatif pour le bénéficiaire
+        # MISE À JOUR (Crédit)
         stmt_credit = (
             update(Portefeuille)
             .where(Portefeuille.id == beneficiaire.id)
@@ -160,7 +169,6 @@ def effectuer_transfert(
             )
         raise
     except HTTPException:
-        # En cas de solde insuffisant, on annule tout
         session.rollback()
         raise
 
@@ -173,8 +181,21 @@ def effectuer_transfert(
     )
 
 
-@router.get("/transferts/{reference}", response_model=TransfertReponse, summary="Consulter un transfert")
-def consulter_transfert(reference: str, session: Session = Depends(get_session), utilisateur: Utilisateur = Depends(utilisateur_courant)):
+@router.get(
+    "/transferts/{reference}",
+    response_model=TransfertReponse,
+    summary="Consulter un transfert",
+    description="Récupère les détails d'un transfert à partir de sa référence.",
+    responses={
+        401: {"model": ErreurReponse, "description": "Non authentifié."},
+        404: {"model": ErreurReponse, "description": "Transfert introuvable."},
+    },
+)
+def consulter_transfert(
+    reference: str,
+    session: Session = Depends(get_session),
+    utilisateur: Utilisateur = Depends(utilisateur_courant),
+):
     transfert = session.scalar(select(Transfert).where(Transfert.reference == reference))
     if not transfert:
         raise HTTPException(status_code=404, detail="Transfert introuvable.")
@@ -189,16 +210,38 @@ def consulter_transfert(reference: str, session: Session = Depends(get_session),
                             emetteur=emetteur.numero, beneficiaire=beneficiaire.numero, date_heure=transfert.date_heure)
 
 
-@router.get("/portefeuilles/moi", response_model=PortefeuilleReponse, summary="Mon portefeuille")
-def mon_portefeuille(session: Session = Depends(get_session), utilisateur: Utilisateur = Depends(utilisateur_courant)):
+@router.get(
+    "/portefeuilles/moi",
+    response_model=PortefeuilleReponse,
+    summary="Mon portefeuille",
+    description="Récupère les informations du portefeuille de l'utilisateur authentifié.",
+    responses={
+        401: {"model": ErreurReponse, "description": "Non authentifié."},
+    },
+)
+def mon_portefeuille(
+    session: Session = Depends(get_session),
+    utilisateur: Utilisateur = Depends(utilisateur_courant),
+):
     portefeuille = session.scalar(select(Portefeuille).where(Portefeuille.numero == utilisateur.code_marchand))
     if not portefeuille:
         raise HTTPException(status_code=404, detail="Portefeuille introuvable.")
     return PortefeuilleReponse(numero=masquer_telephone(portefeuille.numero), solde=portefeuille.solde, bloque=portefeuille.bloque)
 
 
-@router.get("/portefeuilles/moi/mouvements", response_model=list[MouvementReponse], summary="Mes mouvements")
-def mes_mouvements(session: Session = Depends(get_session), utilisateur: Utilisateur = Depends(utilisateur_courant)):
+@router.get(
+    "/portefeuilles/moi/mouvements",
+    response_model=list[MouvementReponse],
+    summary="Mes mouvements",
+    description="Récupère l'historique des mouvements du portefeuille de l'utilisateur authentifié.",
+    responses={
+        401: {"model": ErreurReponse, "description": "Non authentifié."},
+    },
+)
+def mes_mouvements(
+    session: Session = Depends(get_session),
+    utilisateur: Utilisateur = Depends(utilisateur_courant),
+):
     portefeuille = session.scalar(select(Portefeuille).where(Portefeuille.numero == utilisateur.code_marchand))
     if not portefeuille:
         raise HTTPException(status_code=404, detail="Portefeuille introuvable.")
