@@ -15,6 +15,7 @@ from app.erreurs import ErreurReponse
 from app.masquage import masquer_telephone
 from app.models import Ecriture, Portefeuille, Transfert, Utilisateur
 from app.securite import hacher_mot_de_passe, verifier_mot_de_passe
+from app.deps import admin_requis
 
 router = APIRouter(prefix="/ntah", tags=["ntah"])
 
@@ -256,3 +257,61 @@ def mes_mouvements(
                                            montant=ecriture.montant, date_heure=ecriture.date_heure,
                                            contrepartie=masquer_telephone(contrepartie.numero)))
     return mouvements
+
+
+
+class EcartReponse(BaseModel):
+    portefeuille_numero: str
+    solde_en_base: int
+    solde_calcule: int
+    ecart: int
+
+class RapprochementReponse(BaseModel):
+    total_portefeuilles: int
+    nombre_ecarts: int
+    details_ecarts: list[EcartReponse]
+
+
+@router.get(
+    "/rapprochement",
+    response_model=RapprochementReponse,
+    summary="Commande de rapprochement comptable",
+    description="Vérifie que le solde de chaque portefeuille correspond à la somme de ses écritures (Crédit - Débit). Réservé aux administrateurs.",
+    responses={
+        401: {"model": ErreurReponse, "description": "Non authentifié."},
+        403: {"model": ErreurReponse, "description": "Accès réservé à l'administrateur."},
+    },
+)
+def rapprochement_comptable(
+    session: Session = Depends(get_session),
+    admin: Utilisateur = Depends(admin_requis),
+):
+    portefeuilles = session.scalars(select(Portefeuille)).all()
+    ecarts = []
+
+    for pf in portefeuilles:
+        ecritures = session.scalars(
+            select(Ecriture).where(Ecriture.portefeuille_id == pf.id)
+        ).all()
+
+        total_credits = sum(e.montant for e in ecritures if e.type_operation == "CREDIT")
+        total_debits = sum(e.montant for e in ecritures if e.type_operation == "DEBIT")
+
+        solde_theorique = total_credits - total_debits
+
+        # S'il y a un écart, on le signale
+        if pf.solde != solde_theorique:
+            ecarts.append(
+                EcartReponse(
+                    portefeuille_numero=masquer_telephone(pf.numero),
+                    solde_en_base=pf.solde,
+                    solde_calcule=solde_theorique,
+                    ecart=pf.solde - solde_theorique,
+                )
+            )
+
+    return RapprochementReponse(
+        total_portefeuilles=len(portefeuilles),
+        nombre_ecarts=len(ecarts),
+        details_ecarts=ecarts,
+    )

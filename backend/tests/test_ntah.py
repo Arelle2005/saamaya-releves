@@ -438,3 +438,37 @@ def test_rapprochement_comptable(client, db):
         f"La somme des soldes ({somme_soldes}) ne correspond pas "
         f"à la somme initiale ({somme_initiale})"
     )
+
+    def test_rapprochement_comptable_route(client, db):
+    """La route de rapprochement ne doit signaler aucun écart après des transferts normaux."""
+    # Créer un portefeuille et faire un transfert
+    emetteur, _ = _creer_utilisateur_portefeuille(db, "rappro_admin", "699000099", solde=50000)
+    _creer_utilisateur_portefeuille(db, "benef_rappro", "699000098", solde=0)
+    
+    # Créer un utilisateur ADMIN pour tester la route
+    admin_user = Utilisateur(
+        identifiant="superadmin",
+        role="ADMIN",
+        code_marchand=None,
+        mot_de_passe_hache=hacher_mot_de_passe("admin-test"),
+    )
+    db.add(admin_user)
+    db.commit()
+
+    # Effectuer un transfert pour générer des écritures
+    jeton = _connexion(client, "rappro_admin")
+    _transferer(client, jeton, "699000098", 5000)
+
+    # Se connecter en tant qu'admin
+    jeton_admin = _connexion(client, "superadmin")
+
+    # Appeler la route de rapprochement
+    reponse = client.get(
+        "/ntah/rapprochement",
+        headers={"Authorization": f"Bearer {jeton_admin}"},
+    )
+    
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["nombre_ecarts"] == 0, f"Des écarts ont été détectés : {corps['details_ecarts']}"
+    assert corps["total_portefeuilles"] >= 2
