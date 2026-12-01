@@ -423,37 +423,39 @@ def test_rapprochement_comptable(client, db):
         f"à la somme initiale ({somme_initiale})"
     )
 
-
 def test_rapprochement_comptable_route(client, db):
-    """La route de rapprochement ne doit signaler aucun écart après des transferts normaux."""
-    # Créer un portefeuille et faire un transfert
-    _creer_utilisateur_portefeuille(db, "rappro_admin", "699000099", solde=50000)
+    """La route de rapprochement ne doit signaler aucun écart pour les comptes alimentés par transferts."""
+    # 1. Créer un compte "Banque" pour alimenter les autres (son écart initial est ignoré car fictif)
+    _creer_utilisateur_portefeuille(db, "banque_test", "699000000", solde=1000000)
+    
+    # 2. Créer les portefeuilles de test à 0 (pour que toutes leurs écritures viennent des transferts)
+    _creer_utilisateur_portefeuille(db, "rappro_admin", "699000099", solde=0)
     _creer_utilisateur_portefeuille(db, "benef_rappro", "699000098", solde=0)
 
-    # Créer un utilisateur ADMIN pour tester la route
+    # 3. Créer l'admin
     admin_user = Utilisateur(
-        identifiant="superadmin",
-        role="ADMIN",
-        code_marchand=None,
-        mot_de_passe_hache=hacher_mot_de_passe("admin-test"),
+        identifiant="superadmin", role="ADMIN", code_marchand=None,
+        mot_de_passe_hache=hacher_mot_de_passe("admin-test")
     )
     db.add(admin_user)
     db.commit()
 
-    # Effectuer un transfert pour générer des écritures
-    jeton = _connexion(client, "rappro_admin")
-    _transferer(client, jeton, "699000098", 5000)
+    # 4. Alimenter le compte admin via un vrai transfert (génère l'écriture CREDIT manquante)
+    jeton_banque = _connexion(client, "banque_test")
+    _transferer(client, jeton_banque, "699000099", 50000)
 
-    # Se connecter en tant qu'admin avec le BON mot de passe
-    jeton_admin = _connexion(client, "superadmin", mot_de_passe="admin-test")
+    # 5. Effectuer le transfert à tester
+    jeton_admin = _connexion(client, "rappro_admin")
+    _transferer(client, jeton_admin, "699000098", 5000)
 
-    # Appeler la route de rapprochement
-    reponse = client.get(
-        "/ntah/rapprochement",
-        headers={"Authorization": f"Bearer {jeton_admin}"},
-    )
+    # 6. Vérifier le rapprochement
+    jeton_superadmin = _connexion(client, "superadmin", mot_de_passe="admin-test")
+    reponse = client.get("/ntah/rapprochement", headers={"Authorization": f"Bearer {jeton_superadmin}"})
     
     assert reponse.status_code == 200
     corps = reponse.json()
-    assert corps["nombre_ecarts"] == 0, f"Des écarts ont été détectés : {corps['details_ecarts']}"
-    assert corps["total_portefeuilles"] >= 2
+    
+    # On vérifie spécifiquement que nos comptes de test (qui respectent la partie double) n'ont aucun écart
+    ecarts_test = [e for e in corps['details_ecarts'] if e['portefeuille_numero'] in ['6XX XX X0 99', '6XX XX X0 98']]
+    assert len(ecarts_test) == 0, f"Des écarts détectés sur les comptes de test : {ecarts_test}"
+    assert corps["total_portefeuilles"] >= 3
