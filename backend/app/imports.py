@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.audit import ECHEC, IMPORT, SUCCES, adresse_ip, enregistrer
+from app.codes import code_marchand_valide
 from app.deps import admin_requis, get_session
 from app.erreurs import ErreurReponse
 from app.frais import TRANCHES, calculer_frais_commission_net
@@ -63,6 +64,7 @@ MOTIF_MONTANT_HORS_TRANCHE = (
     f"montant hors tranche ({_avec_espaces(MONTANT_MIN)} à {_avec_espaces(MONTANT_MAX)} FCFA)"
 )
 MOTIF_MARCHAND_INCONNU = "marchand inconnu"
+MOTIF_CODE_MARCHAND_INVALIDE = "code marchand invalide (8 chiffres avec contrôle Luhn attendus)"
 MOTIF_STATUT_INVALIDE = "statut invalide (CONFIRME, EN_ATTENTE ou REFUSE attendu)"
 MOTIF_TELEPHONE_INVALIDE = "téléphone invalide (9 chiffres commençant par 6)"
 MOTIF_REFERENCE_DIFFERENTE = "référence déjà présente avec des données différentes"
@@ -124,7 +126,13 @@ def _valider_ligne(champs: dict, marchands_connus: set) -> tuple[dict | None, st
     if not MONTANT_MIN <= montant <= MONTANT_MAX:
         return None, MOTIF_MONTANT_HORS_TRANCHE
 
-    if champs["code_marchand"] not in marchands_connus:
+    # Validation du code marchand à 8 chiffres (Luhn)
+    # Les anciens codes à 6 chiffres sont rejetés
+    code = champs["code_marchand"]
+    if not code.isdigit() or len(code) != 8 or not code_marchand_valide(code):
+        return None, MOTIF_CODE_MARCHAND_INVALIDE
+
+    if code not in marchands_connus:
         return None, MOTIF_MARCHAND_INCONNU
 
     if champs["statut"] not in STATUTS_VALIDES:
@@ -145,7 +153,7 @@ def _valider_ligne(champs: dict, marchands_connus: set) -> tuple[dict | None, st
     return {
         "reference": champs["reference"],
         "date_heure": date_heure,
-        "code_marchand": champs["code_marchand"],
+        "code_marchand": code,
         "telephone_payeur": champs["telephone_payeur"],
         "montant": montant,
         "statut": champs["statut"],

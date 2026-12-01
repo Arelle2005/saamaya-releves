@@ -9,8 +9,8 @@ load_dotenv(Path(__file__).parent / ".env")
 # Environnement de test : secret déterministe et base dédiée.
 os.environ["JWT_SECRET"] = "secret-pour-les-tests-saamaya-32"
 os.environ["ADMIN_PASSWORD"] = "admin-test"
-os.environ["MARCHAND_000101_PASSWORD"] = "alpha-test"
-os.environ["MARCHAND_000102_PASSWORD"] = "gamma-test"
+os.environ["MARCHAND_00010108_PASSWORD"] = "alpha-test"
+os.environ["MARCHAND_00010207_PASSWORD"] = "gamma-test"
 os.environ["COOKIE_SECURE"] = "false"
 if os.environ.get("TEST_DATABASE_URL"):
     os.environ["DATABASE_URL"] = os.environ["TEST_DATABASE_URL"]
@@ -28,6 +28,7 @@ def _schema():
     from alembic import command
     from alembic.config import Config
 
+    # CORRECT : conftest.py et alembic.ini sont tous les deux dans backend/
     command.upgrade(Config(str(Path(__file__).parent / "alembic.ini")), "head")
 
 
@@ -39,10 +40,12 @@ def db(_schema):
     from app.init_db import initialiser
 
     with engine.begin() as connexion:
+        # AJOUT des nouvelles tables de l'exercice 4 pour éviter les UniqueViolation
         connexion.execute(
             text(
                 "TRUNCATE import_lignes, imports, paiements, tentatives_connexion, tentatives_ip, "
-                "journal_audit, utilisateurs, marchands RESTART IDENTITY CASCADE"
+                "journal_audit, utilisateurs, marchands, portefeuilles, transferts, ecritures "
+                "RESTART IDENTITY CASCADE"
             )
         )
     initialiser()

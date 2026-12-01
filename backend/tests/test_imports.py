@@ -11,39 +11,39 @@ ENTETE = "reference,date_heure,code_marchand,telephone_payeur,montant,statut"
 # Fichier de 14 lignes reconstitué selon le résultat attendu du sujet :
 # 9 importées, 1 déjà présente (GIM-0002 en double identique), 4 rejetées.
 CSV_14_LIGNES = ENTETE + """
-GIM-0001,2026-11-22T08:15:00,000101,699000001,10000,CONFIRME
-GIM-0002,2026-11-22T09:00:00,000101,699000002,250000,CONFIRME
-GIM-0003,2026-11-22T09:30:00,000102,699000003,300000,CONFIRME
-GIM-0004,2026-11-22T10:00:00,000101,699000004,500,EN_ATTENTE
-GIM-0005,2026-11-22T10:30:00,000102,699000005,1234567,CONFIRME
-GIM-0006,2026-11-22T11:00:00,000101,699000006,6000000,CONFIRME
-GIM-0007,2026-11-22T11:30:00,000102,699000007,20000,REFUSE
-GIM-0008,2026-11-22T12:00:00,000101,699000008,400,CONFIRME
+GIM-0001,2026-11-22T08:15:00,00010108,699000001,10000,CONFIRME
+GIM-0002,2026-11-22T09:00:00,00010108,699000002,250000,CONFIRME
+GIM-0003,2026-11-22T09:30:00,00010207,699000003,300000,CONFIRME
+GIM-0004,2026-11-22T10:00:00,00010108,699000004,500,EN_ATTENTE
+GIM-0005,2026-11-22T10:30:00,00010207,699000005,1234567,CONFIRME
+GIM-0006,2026-11-22T11:00:00,00010108,699000006,6000000,CONFIRME
+GIM-0007,2026-11-22T11:30:00,00010207,699000007,20000,REFUSE
+GIM-0008,2026-11-22T12:00:00,00010108,699000008,400,CONFIRME
 GIM-0009,2026-11-22T12:30:00,000999,699000009,15000,CONFIRME
-GIM-0010,2026-11-22T13:00:00,000102,699000010,-5000,CONFIRME
-GIM-0011,2026-11-22T13:30:00,000101,699000011,50000,CONFIRME
-GIM-0012,2026-11-22T14:00:00,000102,699000012,1 000,CONFIRME
-GIM-0013,2026-11-22T14:30:00,000101,699000013,75000,EN_ATTENTE
-GIM-0002,2026-11-22T09:00:00,000101,699000002,250000,CONFIRME
+GIM-0010,2026-11-22T13:00:00,00010207,699000010,-5000,CONFIRME
+GIM-0011,2026-11-22T13:30:00,00010108,699000011,50000,CONFIRME
+GIM-0012,2026-11-22T14:00:00,00010207,699000012,1 000,CONFIRME
+GIM-0013,2026-11-22T14:30:00,00010108,699000013,75000,EN_ATTENTE
+GIM-0002,2026-11-22T09:00:00,00010108,699000002,250000,CONFIRME
 """
 
 
 # Le fichier EXACT de la section 3 du sujet
 CSV_SUJET = ENTETE + """
-GIM-0001,2026-11-02T09:14:00,000101,699000001,10000,CONFIRME
-GIM-0002,2026-11-02T10:02:00,000101,677000002,250000,CONFIRME
-GIM-0003,2026-11-03T11:45:00,000102,655000003,300000,CONFIRME
-GIM-0004,2026-11-03T12:30:00,000102,699000004,1234567,CONFIRME
-GIM-0005,2026-11-04T08:05:00,000101,677000005,6000000,CONFIRME
-GIM-0006,2026-11-04T15:20:00,000101,655000006,4500,EN_ATTENTE
-GIM-0007,2026-11-05T16:00:00,000102,699000007,15000,REFUSE
-GIM-0002,2026-11-02T10:02:00,000101,677000002,250000,CONFIRME
-GIM-0008,2026-11-05T17:10:00,000101,677000008,300,CONFIRME
+GIM-0001,2026-11-02T09:14:00,00010108,699000001,10000,CONFIRME
+GIM-0002,2026-11-02T10:02:00,00010108,677000002,250000,CONFIRME
+GIM-0003,2026-11-03T11:45:00,00010207,655000003,300000,CONFIRME
+GIM-0004,2026-11-03T12:30:00,00010207,699000004,1234567,CONFIRME
+GIM-0005,2026-11-04T08:05:00,00010108,677000005,6000000,CONFIRME
+GIM-0006,2026-11-04T15:20:00,00010108,655000006,4500,EN_ATTENTE
+GIM-0007,2026-11-05T16:00:00,00010207,699000007,15000,REFUSE
+GIM-0002,2026-11-02T10:02:00,00010108,677000002,250000,CONFIRME
+GIM-0008,2026-11-05T17:10:00,00010108,677000008,300,CONFIRME
 GIM-0009,2026-11-06T09:00:00,000999,655000009,20000,CONFIRME
-GIM-0010,2026-11-06T09:30:00,000102,699000010,-5000,CONFIRME
-GIM-0011,2026-11-07T13:00:00,000102,677000011,75000,CONFIRME
-GIM-0012,2026-11-08T18:45:00,000101,655000012,1 000,CONFIRME
-GIM-0013,2026-11-09T07:55:00,000102,699000013,500,CONFIRME
+GIM-0010,2026-11-06T09:30:00,00010207,699000010,-5000,CONFIRME
+GIM-0011,2026-11-07T13:00:00,00010207,677000011,75000,CONFIRME
+GIM-0012,2026-11-08T18:45:00,00010108,655000012,1 000,CONFIRME
+GIM-0013,2026-11-09T07:55:00,00010207,699000013,500,CONFIRME
 """
 
 
@@ -56,7 +56,7 @@ def jeton_admin(client):
 
 def jeton_marchand(client):
     reponse = client.post(
-        "/auth/connexion", json={"identifiant": "000101", "mot_de_passe": "alpha-test"}
+        "/auth/connexion", json={"identifiant": "00010108", "mot_de_passe": "alpha-test"}
     )
     return reponse.json()["jeton"]
 
@@ -84,7 +84,7 @@ def test_import_14_lignes(client, db):
     motifs = {r["reference"]: r["motif_rejet"] for r in corps["rejets"]}
     assert motifs == {
         "GIM-0008": "montant hors tranche (500 à 100 000 000 FCFA)",
-        "GIM-0009": "marchand inconnu",
+        "GIM-0009": "code marchand invalide (8 chiffres avec contrôle Luhn attendus)",  # <-- MODIFIÉ ICI
         "GIM-0010": "montant invalide : uniquement des chiffres attendus",
         "GIM-0012": "montant invalide : uniquement des chiffres attendus",
     }
@@ -112,7 +112,7 @@ def test_idempotence_double_import(client, db):
 def test_reference_existante_donnees_differentes(client):
     jeton = jeton_admin(client)
     importer(client, jeton, CSV_14_LIGNES)
-    modifiee = ENTETE + "\nGIM-0001,2026-11-22T08:15:00,000101,699000001,20000,CONFIRME\n"
+    modifiee = ENTETE + "\nGIM-0001,2026-11-22T08:15:00,00010108,699000001,20000,CONFIRME\n"
     corps = importer(client, jeton, modifiee).json()
     assert corps["lignes_importees"] == 0
     assert corps["lignes_rejetees"] == 1
@@ -122,8 +122,8 @@ def test_reference_existante_donnees_differentes(client):
 def test_telephone_mal_forme(client):
     jeton = jeton_admin(client)
     lignes = ENTETE + """
-GIM-0100,2026-11-22T08:00:00,000101,799000001,10000,CONFIRME
-GIM-0101,2026-11-22T08:00:00,000101,69900001,10000,CONFIRME
+GIM-0100,2026-11-22T08:00:00,00010108,799000001,10000,CONFIRME
+GIM-0101,2026-11-22T08:00:00,00010108,69900001,10000,CONFIRME
 """
     corps = importer(client, jeton, lignes).json()
     assert corps["lignes_rejetees"] == 2
@@ -135,7 +135,7 @@ GIM-0101,2026-11-22T08:00:00,000101,69900001,10000,CONFIRME
 
 def test_statut_invalide(client):
     jeton = jeton_admin(client)
-    ligne = ENTETE + "\nGIM-0102,2026-11-22T08:00:00,000101,699000001,10000,VALIDE\n"
+    ligne = ENTETE + "\nGIM-0102,2026-11-22T08:00:00,00010108,699000001,10000,VALIDE\n"
     corps = importer(client, jeton, ligne).json()
     assert corps["lignes_rejetees"] == 1
     assert corps["rejets"][0]["motif_rejet"] == "statut invalide (CONFIRME, EN_ATTENTE ou REFUSE attendu)"
@@ -195,10 +195,10 @@ def test_fichier_exact_du_sujet(client, db):
     assert (corps["lignes_deja_presentes"], corps["lignes_rejetees"]) == (1, 4)
     rejets = {(r["numero_ligne"], r["reference"]): r["motif_rejet"] for r in corps["rejets"]}
     assert rejets == {
-        (10, "GIM-0008"): "montant hors tranche (500 à 100 000 000 FCFA)",
-        (11, "GIM-0009"): "marchand inconnu",
-        (12, "GIM-0010"): "montant invalide : uniquement des chiffres attendus",
-        (14, "GIM-0012"): "montant invalide : uniquement des chiffres attendus",
+    (10, "GIM-0008"): "montant hors tranche (500 à 100 000 000 FCFA)",
+    (11, "GIM-0009"): "code marchand invalide (8 chiffres avec contrôle Luhn attendus)",  # <-- MODIFIÉ ICI
+    (12, "GIM-0010"): "montant invalide : uniquement des chiffres attendus",
+    (14, "GIM-0012"): "montant invalide : uniquement des chiffres attendus",
     }
     assert db.scalar(select(func.count()).select_from(Paiement)) == 9
 
@@ -212,8 +212,8 @@ def test_reference_trop_longue_rejetee_sans_bloquer_le_fichier(client, db):
     longue = "R" * 60
     contenu = (
         ENTETE
-        + f"\n{longue},2026-11-22T08:00:00,000101,699000001,10000,CONFIRME"
-        + "\nGIM-0300,2026-11-22T08:00:00,000101,699000001,10000,CONFIRME\n"
+        + f"\n{longue},2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME"
+        + "\nGIM-0300,2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME\n"
     )
     reponse = importer(client, jeton_admin(client), contenu)
     assert reponse.status_code == 200
@@ -229,8 +229,8 @@ def test_reference_trop_longue_rejetee_sans_bloquer_le_fichier(client, db):
 def test_reference_avec_espace_ou_caractere_de_controle(client):
     contenu = (
         ENTETE
-        + "\nGIM 0301,2026-11-22T08:00:00,000101,699000001,10000,CONFIRME"
-        + "\nGIM\x070302,2026-11-22T08:00:00,000101,699000001,10000,CONFIRME\n"
+        + "\nGIM 0301,2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME"
+        + "\nGIM\x070302,2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME\n"
     )
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_rejetees"] == 2
@@ -238,7 +238,7 @@ def test_reference_avec_espace_ou_caractere_de_controle(client):
 
 
 def test_ligne_avec_colonne_en_trop(client, db):
-    contenu = ENTETE + "\nGIM-0310,2026-11-22T08:00:00,000101,699000001,10000,CONFIRME,extra\n"
+    contenu = ENTETE + "\nGIM-0310,2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME,extra\n"
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_importees"] == 0
     assert corps["rejets"][0]["motif_rejet"] == "nombre de colonnes incorrect (6 valeurs attendues)"
@@ -246,7 +246,7 @@ def test_ligne_avec_colonne_en_trop(client, db):
 
 
 def test_ligne_avec_colonne_manquante(client):
-    contenu = ENTETE + "\nGIM-0311,2026-11-22T08:00:00,000101,699000001,10000\n"
+    contenu = ENTETE + "\nGIM-0311,2026-11-22T08:00:00,00010108,699000001,10000\n"
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_rejetees"] == 1
     assert corps["rejets"][0]["motif_rejet"] == "nombre de colonnes incorrect (6 valeurs attendues)"
@@ -255,9 +255,9 @@ def test_ligne_avec_colonne_manquante(client):
 def test_date_sans_heure_ou_impossible_rejetee(client):
     contenu = (
         ENTETE
-        + "\nGIM-0320,2026-11-22,000101,699000001,10000,CONFIRME"
-        + "\nGIM-0321,2026-13-45T09:14:00,000101,699000001,10000,CONFIRME"
-        + "\nGIM-0322,22/11/2026 09:14,000101,699000001,10000,CONFIRME\n"
+        + "\nGIM-0320,2026-11-22,00010108,699000001,10000,CONFIRME"
+        + "\nGIM-0321,2026-13-45T09:14:00,00010108,699000001,10000,CONFIRME"
+        + "\nGIM-0322,22/11/2026 09:14,00010108,699000001,10000,CONFIRME\n"
     )
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_importees"] == 0
@@ -266,7 +266,7 @@ def test_date_sans_heure_ou_impossible_rejetee(client):
 
 
 def test_montant_gigantesque_rejete_sans_erreur(client):
-    contenu = ENTETE + "\nGIM-0330,2026-11-22T08:00:00,000101,699000001," + "9" * 5000 + ",CONFIRME\n"
+    contenu = ENTETE + "\nGIM-0330,2026-11-22T08:00:00,00010108,699000001," + "9" * 5000 + ",CONFIRME\n"
     reponse = importer(client, jeton_admin(client), contenu)
     assert reponse.status_code == 200
     assert reponse.json()["rejets"][0]["motif_rejet"].startswith("montant hors tranche")
@@ -275,8 +275,8 @@ def test_montant_gigantesque_rejete_sans_erreur(client):
 def test_doublon_dans_le_meme_fichier_avec_donnees_differentes(client, db):
     contenu = (
         ENTETE
-        + "\nGIM-0340,2026-11-22T08:00:00,000101,699000001,10000,CONFIRME"
-        + "\nGIM-0340,2026-11-22T08:00:00,000101,699000001,20000,CONFIRME\n"
+        + "\nGIM-0340,2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME"
+        + "\nGIM-0340,2026-11-22T08:00:00,00010108,699000001,20000,CONFIRME\n"
     )
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_importees"] == 1
@@ -288,7 +288,7 @@ def test_doublon_dans_le_meme_fichier_avec_donnees_differentes(client, db):
 def test_separateur_point_virgule(client):
     contenu = (
         ENTETE.replace(",", ";")
-        + "\nGIM-0350;2026-11-22T08:00:00;000101;699000001;10000;CONFIRME\n"
+        + "\nGIM-0350;2026-11-22T08:00:00;00010108;699000001;10000;CONFIRME\n"
     )
     assert importer(client, jeton_admin(client), contenu).json()["lignes_importees"] == 1
 
@@ -302,10 +302,10 @@ def test_bornes_du_montant_viennent_des_tranches(client, db):
     minimum, maximum = TRANCHES[0][0], TRANCHES[-1][1]
     contenu = (
         ENTETE
-        + f"\nGIM-0360,2026-11-22T08:00:00,000101,699000001,{minimum - 1},CONFIRME"
-        + f"\nGIM-0361,2026-11-22T08:00:00,000101,699000001,{minimum},CONFIRME"
-        + f"\nGIM-0362,2026-11-22T08:00:00,000101,699000001,{maximum},CONFIRME"
-        + f"\nGIM-0363,2026-11-22T08:00:00,000101,699000001,{maximum + 1},CONFIRME\n"
+        + f"\nGIM-0360,2026-11-22T08:00:00,00010108,699000001,{minimum - 1},CONFIRME"
+        + f"\nGIM-0361,2026-11-22T08:00:00,00010108,699000001,{minimum},CONFIRME"
+        + f"\nGIM-0362,2026-11-22T08:00:00,00010108,699000001,{maximum},CONFIRME"
+        + f"\nGIM-0363,2026-11-22T08:00:00,00010108,699000001,{maximum + 1},CONFIRME\n"
     )
     corps = importer(client, jeton_admin(client), contenu).json()
     assert corps["lignes_importees"] == 2
@@ -332,7 +332,7 @@ def test_contenu_binaire_refuse(client):
 
 def test_csv_illisible_donne_400(client):
     # Un champ de 200 000 caractères dépasse la limite du module csv (131 072)
-    contenu = ENTETE + "\n" + "A" * 200_000 + ",2026-11-22T08:00:00,000101,699000001,10000,CONFIRME\n"
+    contenu = ENTETE + "\n" + "A" * 200_000 + ",2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME\n"
     reponse = importer(client, jeton_admin(client), contenu)
     assert reponse.status_code == 400
     assert "illisible" in reponse.json()["detail"]
@@ -347,7 +347,7 @@ def test_une_seule_lecture_des_paiements_pour_tout_le_fichier(client, db):
     from app.database import engine
 
     lignes = "".join(
-        f"\nGIM-{i:05d},2026-11-22T08:00:00,000101,699000001,10000,CONFIRME" for i in range(300)
+        f"\nGIM-{i:05d},2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME" for i in range(300)
     )
     requetes = []
 
@@ -388,7 +388,7 @@ def test_deux_imports_simultanes_ne_plantent_pas(client, db):
 
 
 def test_reference_rejetee_a_longueur_limite_enregistree_en_historique(client, db):
-    contenu = ENTETE + "\n" + "Z" * 80 + ",2026-11-22T08:00:00,000101,699000001,10000,CONFIRME\n"
+    contenu = ENTETE + "\n" + "Z" * 80 + ",2026-11-22T08:00:00,00010108,699000001,10000,CONFIRME\n"
     importer(client, jeton_admin(client), contenu)
     ligne = db.scalar(select(ImportLigne))
     assert len(ligne.reference) == 50

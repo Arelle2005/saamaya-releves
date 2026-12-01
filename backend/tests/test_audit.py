@@ -7,8 +7,8 @@ from app.models import JournalAudit
 
 ENTETE = "reference,date_heure,code_marchand,telephone_payeur,montant,statut"
 CSV = ENTETE + """
-GIM-0001,2026-11-02T09:14:00,000101,699000001,10000,CONFIRME
-GIM-0002,2026-11-02T10:02:00,000101,677000002,300,CONFIRME
+GIM-0001,2026-11-02T09:14:00,00010108,699000001,10000,CONFIRME
+GIM-0002,2026-11-02T10:02:00,00010108,677000002,300,CONFIRME
 """
 
 
@@ -39,20 +39,20 @@ def evenements(db):
 
 
 def test_connexion_reussie_enregistree(client, db):
-    connexion(client, "000101", "alpha-test")
+    connexion(client, "00010108", "alpha-test")
     (evenement,) = evenements(db)
     assert evenement.type == "CONNEXION"
     assert evenement.resultat == "SUCCES"
-    assert evenement.identifiant == "000101"
+    assert evenement.identifiant == "00010108"
     assert evenement.ip == "10.0.0.1"  # IP fixe définie dans conftest.py via X-Forwarded-For
     assert evenement.date is not None
 
 
 def test_echec_mot_de_passe_enregistre_avec_la_cause(client, db):
-    connexion(client, "000101", "faux")
+    connexion(client, "00010108", "faux")
     (evenement,) = evenements(db)
     assert (evenement.type, evenement.resultat) == ("CONNEXION", "ECHEC")
-    assert evenement.identifiant == "000101"
+    assert evenement.identifiant == "00010108"
     assert evenement.details == "mot de passe incorrect (échec 1 sur 5)"
 
 
@@ -66,7 +66,7 @@ def test_identifiant_inconnu_enregistre_avec_la_cause(client, db):
 
 def test_aucun_mot_de_passe_n_est_ecrit_dans_le_journal(client, db):
     secret = "Mot-De-Passe-Tres-Secret-42"
-    connexion(client, "000101", secret)
+    connexion(client, "00010108", secret)
     connexion(client, "fantome", secret)
     connexion(client, "admin", "admin-test")
     for evenement in evenements(db):
@@ -128,7 +128,7 @@ def test_import_avec_colonnes_manquantes_enregistre(client, db):
 
 
 def test_import_par_un_marchand_n_est_pas_enregistre_comme_import(client, db):
-    jeton = connexion(client, "000101", "alpha-test").json()["jeton"]
+    jeton = connexion(client, "00010108", "alpha-test").json()["jeton"]
     reponse = importer(client, {"Authorization": f"Bearer {jeton}"})
     assert reponse.status_code == 403
     assert [e for e in evenements(db) if e.type == "IMPORT"] == []
@@ -141,20 +141,20 @@ def test_import_par_un_marchand_n_est_pas_enregistre_comme_import(client, db):
 
 def test_lecture_du_journal_par_l_admin(client, db):
     entetes = entetes_admin(client)
-    connexion(client, "000101", "faux")
+    connexion(client, "00010108", "faux")
     importer(client, entetes)
     reponse = client.get("/audit", headers=entetes)
     assert reponse.status_code == 200
     corps = reponse.json()
     assert corps["total"] == 3 and corps["page"] == 1 and corps["pages"] == 1
-    # Du plus récent au plus ancien : l'import, l'échec de 000101, la connexion de l'admin
+    # Du plus récent au plus ancien : l'import, l'échec de 00010108, la connexion de l'admin
     assert [e["type"] for e in corps["evenements"]] == ["IMPORT", "CONNEXION", "CONNEXION"]
     assert [e["resultat"] for e in corps["evenements"]] == ["SUCCES", "ECHEC", "SUCCES"]
 
 
 def test_lecture_du_journal_reservee_a_l_admin(client):
     assert client.get("/audit").status_code == 401
-    jeton = connexion(client, "000101", "alpha-test").json()["jeton"]
+    jeton = connexion(client, "00010108", "alpha-test").json()["jeton"]
     client.cookies.clear()
     assert client.get("/audit", headers={"Authorization": f"Bearer {jeton}"}).status_code == 403
 
@@ -168,12 +168,12 @@ def test_lire_le_journal_ne_l_alimente_pas(client, db):
 
 def test_filtres_par_type_et_par_resultat(client, db):
     entetes = entetes_admin(client)
-    connexion(client, "000101", "faux")
+    connexion(client, "00010108", "faux")
     connexion(client, "fantome", "x")
     importer(client, entetes)
     echecs = client.get("/audit", params={"resultat": "ECHEC"}, headers=entetes).json()
     assert echecs["total"] == 2
-    assert {e["identifiant"] for e in echecs["evenements"]} == {"000101", "fantome"}
+    assert {e["identifiant"] for e in echecs["evenements"]} == {"00010108", "fantome"}
     imports = client.get("/audit", params={"type": "IMPORT"}, headers=entetes).json()
     assert imports["total"] == 1
     both = client.get("/audit", params={"type": "CONNEXION", "resultat": "SUCCES"}, headers=entetes).json()

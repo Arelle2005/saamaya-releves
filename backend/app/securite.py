@@ -17,6 +17,11 @@ LONGUEUR_MAX_OCTETS_BCRYPT = 72
 HACHE_FACTICE = bcrypt.hashpw(b"mot-de-passe-factice", bcrypt.gensalt()).decode("utf-8")
 
 
+def hacher_mot_de_passe(mot_de_passe: str) -> str:
+    """Hache un mot de passe avec bcrypt."""
+    return bcrypt.hashpw(mot_de_passe.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
 def verifier_mot_de_passe(mot_de_passe: str, hache: str) -> bool:
     octets = mot_de_passe.encode("utf-8")
     if len(octets) > LONGUEUR_MAX_OCTETS_BCRYPT:

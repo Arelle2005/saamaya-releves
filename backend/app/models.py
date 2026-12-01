@@ -120,3 +120,55 @@ class TentativeIP(Base):
     bloque_jusqua: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     derniere_tentative: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
+# ============================================================================
+# Exercice 4 : Transferts N'tah (portefeuilles électroniques)
+# ============================================================================
+
+class Portefeuille(Base):
+    """Portefeuille d'un client N'tah. Identifié par son numéro de téléphone."""
+    __tablename__ = "portefeuilles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    numero: Mapped[str] = mapped_column(String(9), unique=True)  # 6XXXXXXXX
+    solde: Mapped[int] = mapped_column(Integer, default=0)
+    # Solde jamais négatif : contrainte CHECK en base
+    __table_args__ = (
+        CheckConstraint("solde >= 0", name="ck_portefeuilles_solde_positif"),
+    )
+    code_secret_hache: Mapped[str] = mapped_column(String(100))
+    echecs_code_secret: Mapped[int] = mapped_column(Integer, default=0)
+    bloque: Mapped[bool] = mapped_column(default=False)
+
+
+class Transfert(Base):
+    """Un transfert entre deux portefeuilles. La référence est unique (idempotence)."""
+    __tablename__ = "transferts"
+    __table_args__ = (
+        CheckConstraint("montant >= 100", name="ck_transferts_montant_minimum"),
+        Index("ix_transferts_emetteur", "emetteur_id"),
+        Index("ix_transferts_beneficiaire", "beneficiaire_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    reference: Mapped[str] = mapped_column(String(50), unique=True)  # idempotence
+    emetteur_id: Mapped[int] = mapped_column(ForeignKey("portefeuilles.id"))
+    beneficiaire_id: Mapped[int] = mapped_column(ForeignKey("portefeuilles.id"))
+    montant: Mapped[int] = mapped_column(Integer)
+    statut: Mapped[str] = mapped_column(String(20))  # REUSSI, ECHEC_CODE, ECHEC_SOLDE
+    date_heure: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Ecriture(Base):
+    """Écriture comptable (partie double). Une par portefeuille concerné."""
+    __tablename__ = "ecritures"
+    __table_args__ = (
+        CheckConstraint("type_operation IN ('DEBIT', 'CREDIT')", name="ck_ecritures_type"),
+        Index("ix_ecritures_portefeuille", "portefeuille_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    transfert_id: Mapped[int] = mapped_column(ForeignKey("transferts.id"))
+    portefeuille_id: Mapped[int] = mapped_column(ForeignKey("portefeuilles.id"))
+    type_operation: Mapped[str] = mapped_column(String(10))  # DEBIT ou CREDIT
+    montant: Mapped[int] = mapped_column(Integer)  # toujours positif
+    date_heure: Mapped[datetime] = mapped_column(DateTime(timezone=True))
