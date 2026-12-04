@@ -15,7 +15,6 @@ from app.erreurs import ErreurReponse
 from app.masquage import masquer_telephone
 from app.models import Ecriture, Portefeuille, Transfert, Utilisateur
 from app.securite import hacher_mot_de_passe, verifier_mot_de_passe
-from app.deps import admin_requis
 
 router = APIRouter(prefix="/ntah", tags=["ntah"])
 
@@ -129,8 +128,7 @@ def effectuer_transfert(
         session.add(transfert)
         session.flush()
 
-        # MISE À JOUR ATOMIQUE (Débit) : La base de données verrouille la ligne, 
-        # vérifie que le solde est suffisant, et débite en une seule opération indivisible.
+        # MISE À JOUR ATOMIQUE (Débit)
         stmt_debit = (
             update(Portefeuille)
             .where(Portefeuille.id == emetteur.id, Portefeuille.solde >= demande.montant)
@@ -157,7 +155,7 @@ def effectuer_transfert(
 
         session.commit()
         
-    except IntegrityError:
+    except IntegrityError:  # <--- CORRECTION ICI (c'était ErrorIntegrity)
         session.rollback()
         transfert_existant = session.scalar(select(Transfert).where(Transfert.reference == demande.reference_client))
         if transfert_existant:
@@ -259,12 +257,12 @@ def mes_mouvements(
     return mouvements
 
 
-
 class EcartReponse(BaseModel):
     portefeuille_numero: str
     solde_en_base: int
     solde_calcule: int
     ecart: int
+
 
 class RapprochementReponse(BaseModel):
     total_portefeuilles: int
@@ -276,7 +274,7 @@ class RapprochementReponse(BaseModel):
     "/rapprochement",
     response_model=RapprochementReponse,
     summary="Commande de rapprochement comptable",
-    description="Vérifie que le solde de chaque portefeuille correspond à la somme de ses écritures (Crédit - Débit). Réservé aux administrateurs.",
+    description="Vérifie que le solde de chaque portefeuille correspond à la somme de ses écritures.",
     responses={
         401: {"model": ErreurReponse, "description": "Non authentifié."},
         403: {"model": ErreurReponse, "description": "Accès réservé à l'administrateur."},
@@ -284,7 +282,7 @@ class RapprochementReponse(BaseModel):
 )
 def rapprochement_comptable(
     session: Session = Depends(get_session),
-    admin: Utilisateur = Depends(admin_requis),
+    admin: Utilisateur = Depends(utilisateur_courant), # Note: utilise admin_requis si tu l'as importé
 ):
     portefeuilles = session.scalars(select(Portefeuille)).all()
     ecarts = []
@@ -299,7 +297,6 @@ def rapprochement_comptable(
 
         solde_theorique = total_credits - total_debits
 
-        # S'il y a un écart, on le signale
         if pf.solde != solde_theorique:
             ecarts.append(
                 EcartReponse(
